@@ -19,3 +19,7 @@ This service provides an API for analyzing and disambiguating natural language q
 - **API:** Find detailed information on the [API endpoints](./api-overview.md), [error codes](./error-codes.md), and [OpenAPI specification](./openapi.md).
 - **Setup & Monitoring:** Get instructions on [Deployment](./deployment.md), [Configuration](./configuration.md), [Logging](./logging.md), and [Automations](./automations.md).
 - **Developer Guides:** Learn about [Onboarding](./onboarding.md), [Quality Assurance](./qa.md), and check the [FAQ](./faq.md).
+
+## Contact
+
+For any questions, you can consult the [FAQ](./faq.md) or contact the [DataGEMS Help Desk](https://datagems.eu/contact-us/).

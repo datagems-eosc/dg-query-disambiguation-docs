@@ -1,41 +1,406 @@
 {
-  "components": {
-    "schemas": {
-      "AmbiguousPart": {
-        "description": "Represents an ambiguous part of the query.",
-        "properties": {
-          "ambiguity_type": {
-            "description": "Type of ambiguity (e.g., 'temporal', 'spatial', 'entity', 'scope')",
-            "title": "Ambiguity Type",
-            "type": "string"
-          },
-          "original_text": {
-            "description": "The ambiguous text from the original query",
-            "title": "Original Text",
-            "type": "string"
-          },
-          "reason": {
-            "description": "Explanation of why this part is ambiguous",
-            "title": "Reason",
-            "type": "string"
-          },
-          "rephrased_options": {
-            "description": "List of replacement phrases for the original_text (not full query rephrases, just the replacement text)",
-            "items": {
-              "type": "string"
-            },
-            "title": "Rephrased Options",
-            "type": "array"
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Query Disambiguation Service",
+    "description": "DataGEMS API for analyzing and disambiguating natural language queries",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/": {
+      "get": {
+        "summary": "Root",
+        "description": "Root endpoint: service name, version and API docs path.",
+        "operationId": "root__get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "summary": "Health Check",
+        "description": "Health check endpoint.",
+        "operationId": "health_check_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/config/disambiguation": {
+      "get": {
+        "tags": [
+          "Configuration"
+        ],
+        "summary": "Get disambiguation pipeline configuration",
+        "description": "Return the active YAML pipeline configuration (dg_admin or dg_system).",
+        "operationId": "disambiguation_config_config_disambiguation_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
           }
         },
-        "required": [
-          "original_text",
-          "ambiguity_type",
-          "reason",
-          "rephrased_options"
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/llm/scayle/models": {
+      "get": {
+        "tags": [
+          "Configuration"
         ],
-        "title": "AmbiguousPart",
-        "type": "object"
+        "summary": "List available Scayle LLM models",
+        "description": "Return Scayle model IDs (live API when reachable, else config fallback).",
+        "operationId": "scayle_models_llm_scayle_models_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScayleModelsResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/query_disambiguation4ap": {
+      "post": {
+        "tags": [
+          "Query Disambiguation"
+        ],
+        "summary": "Disambiguate query (AP/PG-JSON payload)",
+        "description": "Accepts DataGEMS AP/PG-JSON request (see data-model-management query-disambiguation-request.json). Returns the same graph with ResultType output nodes (suggested_query) and metadata.result. Requires a Bearer access token when OIDC is configured.",
+        "operationId": "query_disambiguation4ap_query_disambiguation4ap_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": true,
+                "type": "object",
+                "title": "Payload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Query Disambiguation4Ap Query Disambiguation4Ap Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/query_disambiguation": {
+      "post": {
+        "tags": [
+          "Query Disambiguation"
+        ],
+        "summary": "Disambiguate a natural language query (configured pipeline)",
+        "description": "Uses the pipeline mode from config/disambiguation.yaml: `llm`, `rules`, or `hybrid`. Override the config path with DISAMBIGUATION_CONFIG. Optional `llm_model` selects a Scayle/OpenAI model for this request. Requires a Bearer access token when OIDC is configured.",
+        "operationId": "query_disambiguation_query_disambiguation_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QueryDisambiguationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueryDisambiguationResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/query_disambiguation/openai": {
+      "post": {
+        "tags": [
+          "Query Disambiguation"
+        ],
+        "summary": "Disambiguate a natural language query (OpenAI LLM)",
+        "description": "Disambiguate a natural language query using OpenAI.",
+        "operationId": "query_disambiguation_openai_query_disambiguation_openai_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QueryDisambiguationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueryDisambiguationResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/query_disambiguation/scayle": {
+      "post": {
+        "tags": [
+          "Query Disambiguation"
+        ],
+        "summary": "Disambiguate a natural language query (Scayle LLM)",
+        "description": "Uses Scayle-hosted LLMs via langchain_scayle. Requires SCAYLE_USERNAME and SCAYLE_PASSWORD in the environment.",
+        "operationId": "query_disambiguation_scayle_query_disambiguation_scayle_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QueryDisambiguationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueryDisambiguationResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/query_disambiguation/language": {
+      "post": {
+        "tags": [
+          "Query Disambiguation"
+        ],
+        "summary": "Disambiguate a historical or cross-lingual question",
+        "description": "Language-pilot gate. Classifies temporal versus cross-lingual comparisons, extracts concepts and slices, and rejects targets before the indexed archive start (1800) with a clarification. Does not apply meteorological coverage. Uses the same Scayle or OpenAI LLM as /query_disambiguation when residual ambiguity remains and credentials are configured.",
+        "operationId": "query_disambiguation_language_query_disambiguation_language_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LanguageDisambiguationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LanguageDisambiguationResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "CorpusSlice": {
+        "properties": {
+          "slice_id": {
+            "type": "string",
+            "title": "Slice Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "period": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          },
+          "start_year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Year"
+          },
+          "end_year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Year"
+          },
+          "corpus_id": {
+            "type": "string",
+            "title": "Corpus Id",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "slice_id",
+          "label"
+        ],
+        "title": "CorpusSlice",
+        "description": "One slice of an N-way comparative question."
       },
       "HTTPValidationError": {
         "properties": {
@@ -43,19 +408,80 @@
             "items": {
               "$ref": "#/components/schemas/ValidationError"
             },
-            "title": "Detail",
-            "type": "array"
+            "type": "array",
+            "title": "Detail"
           }
         },
-        "title": "HTTPValidationError",
-        "type": "object"
+        "type": "object",
+        "title": "HTTPValidationError"
       },
-      "QueryDisambiguationRequest": {
-        "description": "Request schema for query disambiguation endpoint.",
-        "example": {
-          "query": "Show me the average temperature from some cities in Switzerland in the last month"
-        },
+      "LanguageCorpus": {
         "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Id",
+            "description": "Dataset id, as the caller will search it"
+          },
+          "languages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Languages",
+            "description": "Languages of the dataset, e.g. English"
+          },
+          "era": {
+            "type": "string",
+            "enum": [
+              "historical",
+              "present"
+            ],
+            "title": "Era",
+            "description": "Historical archive or present-day source"
+          },
+          "period_start": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period Start",
+            "description": "First year covered (historical corpora)"
+          },
+          "period_end": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period End",
+            "description": "Last year covered (historical corpora)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "era"
+        ],
+        "title": "LanguageCorpus",
+        "description": "A dataset the caller can search, described by what it covers."
+      },
+      "LanguageDisambiguationRequest": {
+        "properties": {
+          "query": {
+            "type": "string",
+            "maxLength": 10000,
+            "minLength": 1,
+            "title": "Query",
+            "description": "Historical or cross-lingual question to disambiguate"
+          },
           "current_datetime": {
             "anyOf": [
               {
@@ -65,24 +491,257 @@
                 "type": "null"
               }
             ],
-            "description": "Current date and time string. If not provided, will use the current system time.",
-            "title": "Current Datetime"
+            "title": "Current Datetime",
+            "description": "Current date and time string. If omitted, the server clock is used."
           },
+          "llm_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Llm Model",
+            "description": "Optional Scayle or OpenAI model override. Meteorological coverage is not applied on this endpoint."
+          },
+          "use_llm": {
+            "type": "boolean",
+            "title": "Use Llm",
+            "description": "When true, residual ambiguity is sent to the configured LLM if the rule gate did not already return high clarity.",
+            "default": true
+          },
+          "corpora": {
+            "items": {
+              "$ref": "#/components/schemas/LanguageCorpus"
+            },
+            "type": "array",
+            "title": "Corpora",
+            "description": "Datasets the caller will search, with their languages and era. Each slice gets the matching corpus_id; without corpora, corpus_id is empty."
+          }
+        },
+        "type": "object",
+        "required": [
+          "query"
+        ],
+        "title": "LanguageDisambiguationRequest",
+        "description": "Comparative or historical question for the language pilot.",
+        "example": {
+          "corpora": [
+            {
+              "era": "historical",
+              "id": "<historical-dataset-id>",
+              "languages": [
+                "English"
+              ],
+              "period_end": 1899,
+              "period_start": 1800
+            },
+            {
+              "era": "present",
+              "id": "<present-dataset-id>",
+              "languages": [
+                "English",
+                "German",
+                "French"
+              ]
+            }
+          ],
+          "query": "How has the definition of marriage changed since the 19th century?",
+          "use_llm": true
+        }
+      },
+      "LanguageDisambiguationResponse": {
+        "properties": {
+          "result": {
+            "$ref": "#/components/schemas/LanguageDisambiguationResult"
+          },
+          "llm_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Llm Model"
+          }
+        },
+        "type": "object",
+        "required": [
+          "result"
+        ],
+        "title": "LanguageDisambiguationResponse",
+        "description": "Response for the language-pilot disambiguation endpoint."
+      },
+      "LanguageDisambiguationResult": {
+        "properties": {
+          "domain": {
+            "type": "string",
+            "const": "comparative",
+            "title": "Domain",
+            "default": "comparative"
+          },
+          "target_concepts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Target Concepts"
+          },
+          "comparison_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "temporal",
+                  "cross_lingual",
+                  "multi-dimensional",
+                  "descriptive"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comparison Type"
+          },
+          "slices": {
+            "items": {
+              "$ref": "#/components/schemas/CorpusSlice"
+            },
+            "type": "array",
+            "title": "Slices"
+          },
+          "constraint_errors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Constraint Errors"
+          },
+          "clarification": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clarification"
+          },
+          "proceed": {
+            "type": "boolean",
+            "title": "Proceed",
+            "default": false
+          },
+          "general_notes": {
+            "items": {
+              "$ref": "#/components/schemas/src__tools__language_constraints__UncertaintyNote"
+            },
+            "type": "array",
+            "title": "General Notes"
+          },
+          "ambiguous_parts": {
+            "items": {
+              "$ref": "#/components/schemas/src__tools__language_constraints__AmbiguousPart"
+            },
+            "type": "array",
+            "title": "Ambiguous Parts"
+          },
+          "overall_clarity": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ],
+            "title": "Overall Clarity",
+            "default": "low"
+          },
+          "suggested_queries": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Suggested Queries"
+          }
+        },
+        "type": "object",
+        "title": "LanguageDisambiguationResult",
+        "description": "Rule-gate result for a historical or comparative question."
+      },
+      "QueryDisambiguationRequest": {
+        "properties": {
           "query": {
-            "description": "The natural language query to analyze for ambiguity",
+            "type": "string",
             "maxLength": 10000,
             "minLength": 1,
             "title": "Query",
-            "type": "string"
+            "description": "The natural language query to analyze for ambiguity"
+          },
+          "current_datetime": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Datetime",
+            "description": "Current date and time string. If not provided, will use the current system time."
+          },
+          "llm_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Llm Model",
+            "description": "Scayle (or OpenAI) model ID for this request. If omitted, uses the default from config/disambiguation.yaml or environment. See GET /llm/scayle/models for Scayle options."
           }
         },
+        "type": "object",
         "required": [
           "query"
         ],
         "title": "QueryDisambiguationRequest",
-        "type": "object"
+        "description": "Request schema for query disambiguation endpoint.",
+        "example": {
+          "query": "Show me the average temperature from some cities in Switzerland in the last month"
+        }
       },
       "QueryDisambiguationResponse": {
+        "properties": {
+          "result": {
+            "$ref": "#/components/schemas/QueryDisambiguationResult",
+            "description": "The disambiguation analysis result"
+          },
+          "llm_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Llm Model",
+            "description": "LLM model ID used for this request (when an LLM backend ran)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "result"
+        ],
+        "title": "QueryDisambiguationResponse",
         "description": "Response schema for query disambiguation endpoint.",
         "example": {
           "result": {
@@ -109,57 +768,46 @@
               "Show me the data from New York last month"
             ]
           }
-        },
-        "properties": {
-          "result": {
-            "$ref": "#/components/schemas/QueryDisambiguationResult",
-            "description": "The disambiguation analysis result"
-          }
-        },
-        "required": [
-          "result"
-        ],
-        "title": "QueryDisambiguationResponse",
-        "type": "object"
+        }
       },
       "QueryDisambiguationResult": {
-        "description": "Result of query disambiguation analysis.",
         "properties": {
-          "ambiguous_parts": {
-            "description": "List of ambiguous parts found in the query with rephrased options and reasons",
-            "items": {
-              "$ref": "#/components/schemas/AmbiguousPart"
-            },
-            "title": "Ambiguous Parts",
-            "type": "array"
-          },
           "general_notes": {
-            "description": "General notes about uncertainty and unclear parts in the query, especially spatial and temporal information",
             "items": {
-              "$ref": "#/components/schemas/UncertaintyNote"
+              "$ref": "#/components/schemas/src__tools__query_disambiguation__UncertaintyNote"
             },
+            "type": "array",
             "title": "General Notes",
-            "type": "array"
+            "description": "General notes about uncertainty and unclear parts in the query, especially spatial and temporal information"
+          },
+          "ambiguous_parts": {
+            "items": {
+              "$ref": "#/components/schemas/src__tools__query_disambiguation__AmbiguousPart"
+            },
+            "type": "array",
+            "title": "Ambiguous Parts",
+            "description": "List of ambiguous parts found in the query with rephrased options and reasons"
           },
           "overall_clarity": {
-            "description": "Overall clarity level: 'low' (very unclear), 'medium' (somewhat clear), or 'high' (very clear)",
+            "type": "string",
             "enum": [
               "low",
               "medium",
               "high"
             ],
             "title": "Overall Clarity",
-            "type": "string"
+            "description": "Overall clarity level: 'low' (very unclear), 'medium' (somewhat clear), or 'high' (very clear)"
           },
           "suggested_queries": {
-            "description": "List of complete rephrased queries based on all rephrased_options from ambiguous_parts",
             "items": {
               "type": "string"
             },
+            "type": "array",
             "title": "Suggested Queries",
-            "type": "array"
+            "description": "List of complete rephrased queries based on all rephrased_options from ambiguous_parts"
           }
         },
+        "type": "object",
         "required": [
           "general_notes",
           "ambiguous_parts",
@@ -167,34 +815,29 @@
           "suggested_queries"
         ],
         "title": "QueryDisambiguationResult",
-        "type": "object"
+        "description": "Result of query disambiguation analysis."
       },
-      "UncertaintyNote": {
-        "description": "Represents a note about uncertainty or unclear information.",
+      "ScayleModelsResponse": {
         "properties": {
-          "aspect": {
-            "description": "The aspect that is uncertain (e.g., 'temporal', 'spatial', 'scope', 'entity')",
-            "title": "Aspect",
-            "type": "string"
+          "default_model": {
+            "type": "string",
+            "title": "Default Model"
           },
-          "description": {
-            "description": "Description of the uncertainty or unclear information",
-            "title": "Description",
-            "type": "string"
-          },
-          "severity": {
-            "description": "Severity level: 'low', 'medium', or 'high'",
-            "title": "Severity",
-            "type": "string"
+          "models": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Models"
           }
         },
+        "type": "object",
         "required": [
-          "aspect",
-          "description",
-          "severity"
+          "default_model",
+          "models"
         ],
-        "title": "UncertaintyNote",
-        "type": "object"
+        "title": "ScayleModelsResponse",
+        "description": "Available Scayle LLM model IDs."
       },
       "ValidationError": {
         "properties": {
@@ -209,109 +852,154 @@
                 }
               ]
             },
-            "title": "Location",
-            "type": "array"
+            "type": "array",
+            "title": "Location"
           },
           "msg": {
-            "title": "Message",
-            "type": "string"
+            "type": "string",
+            "title": "Message"
           },
           "type": {
-            "title": "Error Type",
-            "type": "string"
+            "type": "string",
+            "title": "Error Type"
           }
         },
+        "type": "object",
         "required": [
           "loc",
           "msg",
           "type"
         ],
-        "title": "ValidationError",
-        "type": "object"
-      }
-    }
-  },
-  "info": {
-    "description": "DataGEMS API for analyzing and disambiguating natural language queries",
-    "title": "Query Disambiguation Service",
-    "version": "0.0.2"
-  },
-  "openapi": "3.1.0",
-  "paths": {
-    "/": {
-      "get": {
-        "description": "Root endpoint.",
-        "operationId": "root__get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
+        "title": "ValidationError"
+      },
+      "src__tools__language_constraints__AmbiguousPart": {
+        "properties": {
+          "original_text": {
+            "type": "string",
+            "title": "Original Text"
+          },
+          "ambiguity_type": {
+            "type": "string",
+            "title": "Ambiguity Type"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "rephrased_options": {
+            "items": {
+              "type": "string"
             },
-            "description": "Successful Response"
+            "type": "array",
+            "title": "Rephrased Options"
           }
         },
-        "summary": "Root"
+        "type": "object",
+        "required": [
+          "original_text",
+          "ambiguity_type",
+          "reason"
+        ],
+        "title": "AmbiguousPart",
+        "description": "A span that can be replaced with a more precise phrase."
+      },
+      "src__tools__language_constraints__UncertaintyNote": {
+        "properties": {
+          "aspect": {
+            "type": "string",
+            "title": "Aspect"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ],
+            "title": "Severity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "aspect",
+          "description",
+          "severity"
+        ],
+        "title": "UncertaintyNote",
+        "description": "Note about an unclear part of a comparative question."
+      },
+      "src__tools__query_disambiguation__AmbiguousPart": {
+        "properties": {
+          "original_text": {
+            "type": "string",
+            "title": "Original Text",
+            "description": "The ambiguous text from the original query"
+          },
+          "ambiguity_type": {
+            "type": "string",
+            "title": "Ambiguity Type",
+            "description": "Type of ambiguity (e.g., 'temporal', 'spatial', 'entity', 'scope')"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "description": "Explanation of why this part is ambiguous"
+          },
+          "rephrased_options": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Rephrased Options",
+            "description": "List of replacement phrases for the original_text (not full query rephrases, just the replacement text)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "original_text",
+          "ambiguity_type",
+          "reason",
+          "rephrased_options"
+        ],
+        "title": "AmbiguousPart",
+        "description": "Represents an ambiguous part of the query."
+      },
+      "src__tools__query_disambiguation__UncertaintyNote": {
+        "properties": {
+          "aspect": {
+            "type": "string",
+            "title": "Aspect",
+            "description": "The aspect that is uncertain (e.g., 'temporal', 'spatial', 'scope', 'entity')"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description",
+            "description": "Description of the uncertainty or unclear information"
+          },
+          "severity": {
+            "type": "string",
+            "title": "Severity",
+            "description": "Severity level: 'low', 'medium', or 'high'"
+          }
+        },
+        "type": "object",
+        "required": [
+          "aspect",
+          "description",
+          "severity"
+        ],
+        "title": "UncertaintyNote",
+        "description": "Represents a note about uncertainty or unclear information."
       }
     },
-    "/health": {
-      "get": {
-        "description": "Health check endpoint.",
-        "operationId": "health_check_health_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "Health Check"
-      }
-    },
-    "/query_disambiguation": {
-      "post": {
-        "description": "Analyzes a natural language query for ambiguity and uncertainty, providing general notes, ambiguous parts with rephrased options, overall clarity assessment, and suggested complete queries.",
-        "operationId": "query_disambiguation_query_disambiguation_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/QueryDisambiguationRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/QueryDisambiguationResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Disambiguate a natural language query",
-        "tags": [
-          "Query Disambiguation"
-        ]
+    "securitySchemes": {
+      "HTTPBearer": {
+        "type": "http",
+        "scheme": "bearer"
       }
     }
   }

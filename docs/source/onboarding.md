@@ -220,7 +220,7 @@ curl https://datagems-dev.scayle.es/health
 2. **Test an endpoint**:
 
 ```bash
-curl -X POST "https://datagems-dev.scayle.es/dg-query-disambiguation/query_disambiguation" \
+curl -X POST "https://datagems-dev.scayle.es/query-disambiguation/query_disambiguation" \
   -H "Content-Type: application/json" \
   -d '{
     "query": "Show me the data from that place last month"
@@ -229,8 +229,8 @@ curl -X POST "https://datagems-dev.scayle.es/dg-query-disambiguation/query_disam
 
 3. **View API documentation**:
 
-- Swagger UI: https://datagems-dev.scayle.es/dg-query-disambiguation/swagger
-- ReDoc: https://datagems-dev.scayle.es/dg-query-disambiguation/redoc
+- Swagger UI: https://datagems-dev.scayle.es/query-disambiguation/swagger
+- ReDoc: https://datagems-dev.scayle.es/query-disambiguation/redoc
 
 ### Code Style
 

@@ -6,11 +6,11 @@ The Query Disambiguation service exposes a RESTful API for analyzing and disambi
 
 The API is served from the root of the application. All endpoint paths are relative to the base URL where the service is deployed.
 
-**Base URL:** [https://datagems-dev.scayle.es/dg-query-disambiguation/](https://datagems-dev.scayle.es/dg-query-disambiguation/)
+**Base URL:** [https://datagems-dev.scayle.es/query-disambiguation/](https://datagems-dev.scayle.es/query-disambiguation/)
 
 ## Authentication
 
-Currently, the API endpoints do not require authentication. See the [Security](./security.md) page for more details. The `/health` endpoint is publicly accessible.
+Every endpoint except `/` and `/health` needs a DataGEMS access token (`Authorization: Bearer <token>`) with the role `dg_user`, `dg_admin` or `dg_system`; `/config/disambiguation` needs `dg_admin` or `dg_system`. See [Security](./security.md), and [Call examples](./api-examples.md) for how to get a token. Errors use the common format described in [Status & Error Codes](./error-codes.md).
 
 ---
 
@@ -84,7 +84,7 @@ Analyzes a natural language query for ambiguity and uncertainty, providing gener
 
 *   **Example Request (curl):**
     ```bash
-    curl -X POST "https://datagems-dev.scayle.es/dg-query-disambiguation/query_disambiguation" \
+    curl -X POST "https://datagems-dev.scayle.es/query-disambiguation/query_disambiguation" \
       -H "Content-Type: application/json" \
       -d '{
         "query": "Show me the average temperature from some cities in Switzerland in the last month"
@@ -96,7 +96,7 @@ Analyzes a natural language query for ambiguity and uncertainty, providing gener
     import requests
 
     response = requests.post(
-        "https://datagems-dev.scayle.es/dg-query-disambiguation/query_disambiguation",
+        "https://datagems-dev.scayle.es/query-disambiguation/query_disambiguation",
         json={
             "query": "Show me the average temperature from some cities in Switzerland in the last month"
         }
@@ -104,6 +104,16 @@ Analyzes a natural language query for ambiguity and uncertainty, providing gener
     result = response.json()
     print(result)
     ```
+
+### Other endpoints
+
+| Method | Path | Purpose |
+|---|---|---|
+| `POST` | `/query_disambiguation/language` | Language pilot: checks a historical or cross-lingual question and returns the slices to compare; see [Call examples](./api-examples.md#language-pilot-api) |
+| `POST` | `/query_disambiguation4ap` | Same as `/query_disambiguation`, with an AP/PG-JSON payload |
+| `POST` | `/query_disambiguation/scayle`, `/query_disambiguation/openai` | Force the Scayle or OpenAI LLM backend |
+| `GET` | `/llm/scayle/models` | Scayle models that can be passed as `llm_model` |
+| `GET` | `/config/disambiguation` | Active pipeline configuration (`dg_admin` or `dg_system`) |
 
 ### Health Check
 <p id="health"></p>
@@ -128,7 +138,7 @@ Returns basic information about the service.
     ```json
     {
       "service": "Query Disambiguation Service",
-      "version": "0.0.1",
+      "version": "1.0.0",
       "docs": "/swagger"
     }
     ```

@@ -9,6 +9,7 @@ nav:
     - Security: security.md
   - API:
     - Overview: api-overview.md
+    - Call examples: api-examples.md
     - Status & Error Codes: error-codes.md
     - OpenAPI Specification: openapi.md
   - Setup & Monitoring:

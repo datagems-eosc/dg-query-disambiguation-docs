@@ -35,49 +35,24 @@ We use **Trivy** to scan for known vulnerabilities in our dependencies and conta
 [//]: # (TODO: Add yml and postman collection links when available)
 ## Testing
 
-The service's functionality is validated through API-level integration tests using Postman and its command-line runner, Newman.
+The service is tested with `pytest`; the tests live in the `tests/` folder of [dg-query-disambiguation](https://github.com/datagems-eosc/dg-query-disambiguation).
 
--   **Test Suite:** The test cases are defined in the Postman collection located at `tests/in-data-exploration-api-tests.postman_collection.json` (if available).
-
--   **Test Cases:** The suite may include the following tests:
-    -   **Health Check:** Verifies that the `/health` endpoint is available and returns a `200 OK` status, indicating the service is healthy.
-    -   **Geospatial Query - Valid Request:** Executes a valid geospatial query against the `/geospatial` endpoint and asserts that the response is successful (`200 OK`) and has the correct structure.
-    -   **Text-to-SQL Query - Valid Request:** Executes a valid text-to-SQL query against the `/text2sql` endpoint and asserts that the response is successful (`200 OK`) and contains the generated SQL and results.
+- **Language gate** (`test_language_constraints.py`): comparison types, slices, the 1800 archive limit, default eras, and the `corpus_id` of each slice taken from the caller's `corpora`.
+- **AP/PG-JSON** (`test_ap_payload_graph.py`, `test_query_disambiguation4ap.py`): reading the operator node and writing the result nodes back into the graph.
+- **Coverage** (`test_coverage.py`): meteorological coverage rules.
+- **Security and errors** (`test_auth.py`, `test_errors_and_roles.py`): fail-closed authentication, `exp`/`iat` required, accepted and refused roles, and the common error format for validation errors, unknown routes, unexpected errors, invalid AP payloads and unknown models.
 
 ### How to Run Tests
 
-The API tests are designed to be run automatically via a GitHub Actions workflow.
+```bash
+uv sync --group dev
+uv run pytest -q
+```
 
--   **Workflow File:** `.github/workflows/test-on-demand.yml`
--   **Trigger:** The workflow is triggered manually (`workflow_dispatch`) from the **Actions** tab in the GitHub repository.
--   **Process:**
-    1.  Navigate to the "Actions" tab and select the "Test Scenario (On-Demand)" workflow.
-    2.  Click "Run workflow". You will be prompted to enter a `tag` (e.g., `main` or a specific version like `v1.0.0`) to test against.
-    3.  The workflow checks out the specified version of the code.
-    4.  It then uses the official `postman/newman` Docker image to execute the test collection.
-    5.  All necessary environment variables (API base URL, credentials, etc.) are securely injected into the test run from the repository's secrets.
+The tests need no network access, LLM credentials or identity provider: `AUTH_DISABLED` is set for them, and the security tests replace token validation with test tokens.
 
 ### Expected Output
 
-A successful test run will produce the following summary table in the GitHub Actions log:
-
 ```text
-┌─────────────────────────┬─────────────────────┬────────────────────┐
-│                         │            executed │             failed │
-├─────────────────────────┼─────────────────────┼────────────────────┤
-│              iterations │                   1 │                  0 │
-├─────────────────────────┼─────────────────────┼────────────────────┤
-│                requests │                   4 │                  0 │
-├─────────────────────────┼─────────────────────┼────────────────────┤
-│            test-scripts │                   4 │                  0 │
-├─────────────────────────┼─────────────────────┼────────────────────┤
-│      prerequest-scripts │                   0 │                  0 │
-├─────────────────────────┼─────────────────────┼────────────────────┤
-│              assertions │                   4 │                  0 │
-├─────────────────────────┴─────────────────────┴────────────────────┤
-│ total run duration: 1674ms                                         │
-├────────────────────────────────────────────────────────────────────┤
-│ total data received: 6.9kB (approx)                                │
-├────────────────────────────────────────────────────────────────────┤
-│ average response time: 396ms [min: 147ms, max: 645ms, s.d.: 205ms] │
+45 passed
 ```
